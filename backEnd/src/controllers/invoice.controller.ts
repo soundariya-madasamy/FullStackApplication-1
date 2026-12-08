@@ -23,6 +23,7 @@ export const getInvoices = async (_req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to retrieve invoices",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };
@@ -31,7 +32,7 @@ export const getInvoiceByUniqueId = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) && id <= 0) {
+    if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({
         success: false,
         message: "Invalid Invoice ID",
@@ -59,6 +60,7 @@ export const getInvoiceByUniqueId = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to retrieve invoice",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };
@@ -99,6 +101,7 @@ export const createInvoice = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to create Invoice",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };
@@ -148,6 +151,7 @@ export const editInvoice = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to update Invoice",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };
@@ -176,6 +180,7 @@ export const removeInvoice = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to delete invoice",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };

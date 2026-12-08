@@ -2,6 +2,18 @@ import pool from "../config/db.js";
 import type { Invoice, InvoiceInput } from "../interfaces.js";
 
 /**
+ * Convert ISO timestamp (YYYY-MM-DDTHH:mm:ss.SSSZ) to DATE format (YYYY-MM-DD)
+ */
+const formatDateForDatabase = (timestamp: string): string => {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+/**
  * Retrieves all invoices from the database, ordered by creation date in descending order.
  *
  * @returns {Promise<Invoice[]>} A promise that resolves to an array of invoices.
@@ -36,8 +48,8 @@ export const addInvoice = async (invoice: InvoiceInput) => {
       invoice.invoice_number,
       invoice.vendor_name,
       invoice.amount,
-      invoice.invoice_date,
-      invoice.due_date,
+      formatDateForDatabase(invoice.invoice_date),
+      formatDateForDatabase(invoice.due_date),
     ],
   );
 
@@ -48,8 +60,8 @@ export const updateInvoice = async (id: number, invoice: InvoiceInput) => {
   const { invoice_number, vendor_name, amount, invoice_date, due_date } =
     invoice;
   const [result] = await pool.execute(
-    `UPDATE invoices SET invoice_number=?, vendor_name=?, amount=?, invoice_date=?, due_date=?, WHERE id= ?`,
-    [invoice_number, vendor_name, amount, invoice_date, due_date, id],
+    `UPDATE invoices SET invoice_number=?, vendor_name=?, amount=?, invoice_date=?, due_date=? WHERE id= ?`,
+    [invoice_number, vendor_name, amount, formatDateForDatabase(invoice_date), formatDateForDatabase(due_date), id],
   );
 
   return result;
