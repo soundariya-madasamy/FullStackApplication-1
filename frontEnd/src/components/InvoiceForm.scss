@@ -64,3 +64,50 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* File Upload Section Styling */
+.file-upload-section {
+  margin-top: 24px;
+  padding: 20px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.file-upload-section h3 {
+  margin: 0 0 8px 0;
+  color: var(--text-h);
+  font-size: 16px;
+}
+
+.file-upload-section p {
+  margin: 0 0 16px 0;
+  color: var(--text);
+}
+
+.file-upload-section input[type="file"] {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.file-upload-section button {
+  width: 100%;
+}
+
+.attachment-remove-btn {
+  float: right;
+  display: inline-flex;
+  justify-content: right;
+  max-width: 15px;
+  border: 1px solid #c6dcd1;
+  border-radius: 50%;
+  background: #c6dcd1;
+  .close-btn {
+    font-size: 12px;
+    padding: 1px 1px;
+  }
+}

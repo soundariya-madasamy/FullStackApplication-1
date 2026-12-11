@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import invoiceApi, { type Invoice, type InvoiceInput } from "../api/invoiceApi";
+import invoiceApi, { type Invoice, type FileDetails } from "../api/invoiceApi";
 import InvoiceForm from "./InvoiceForm";
+import FileViewer from "./FileViewer";
 import "./InvoiceManager.css";
 import { formatTimestamp } from "../utils/dateUtils";
 
@@ -11,6 +12,7 @@ export const InvoiceManager = () => {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isCreateMode, setIsCreateMode] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<FileDetails | null>(null);
 
   // Fetch all invoices
   const fetchInvoices = async () => {
@@ -69,44 +71,10 @@ export const InvoiceManager = () => {
   };
 
   // Create invoice
-  const handleCreateInvoice = async (invoiceData: InvoiceInput) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await invoiceApi.createInvoice(invoiceData);
-      if (response.success) {
-        setError(null);
-        await fetchInvoices();
-        setIsCreateMode(false);
-      } else {
-        setError(response.message || "Failed to create invoice");
-      }
-    } catch (err: any) {
-      setError(err.message || "Error creating invoice");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Note: Invoice creation and update are now handled directly in InvoiceForm with file upload
 
   // Update invoice
-  const handleUpdateInvoice = async (id: number, invoiceData: InvoiceInput) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await invoiceApi.updateInvoice(id, invoiceData);
-      if (response.success) {
-        await fetchInvoices();
-        setSelectedInvoice(null);
-        setIsEditMode(false);
-      } else {
-        setError(response.message || "Failed to update invoice");
-      }
-    } catch (err: any) {
-      setError(err.message || "Error updating invoice");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Note: Invoice creation and update are now handled directly in InvoiceForm with file upload
 
   // Handle form success
   const handleFormSuccess = async () => {
@@ -198,7 +166,7 @@ export const InvoiceManager = () => {
               <table className="invoice-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
+                    {/* <th>ID</th> */}
                     <th>Invoice Number</th>
                     <th>Vendor Name</th>
                     <th>Amount</th>
@@ -215,7 +183,7 @@ export const InvoiceManager = () => {
                       onClick={() => handleRowClick(invoice.id)}
                       className="invoice-row"
                     >
-                      <td>{invoice.id}</td>
+                      {/* <td>{invoice.id}</td> */}
                       <td>
                         <strong>{invoice.invoice_number}</strong>
                       </td>
@@ -287,7 +255,7 @@ export const InvoiceManager = () => {
                 <div>
                   <h2>Edit Invoice</h2>
                   <InvoiceForm
-                    invoice={selectedInvoice}
+                    invoice={selectedInvoice ?? undefined}
                     onSuccess={handleFormSuccess}
                     onCancel={() => {
                       setSelectedInvoice(null);
@@ -339,6 +307,81 @@ export const InvoiceManager = () => {
                         {selectedInvoice.status}
                       </span>
                     </div>
+
+                    {/* File Details Section */}
+                    {selectedInvoice.files &&
+                      selectedInvoice.files.length > 0 && (
+                        <div
+                          className="detail-row"
+                          style={{
+                            flexDirection: "column",
+                            alignItems: "flex-start",
+                          }}
+                        >
+                          <span className="detail-label">
+                            📎 Attached Files:
+                          </span>
+                          <div style={{ marginTop: "8px", width: "100%" }}>
+                            {selectedInvoice.files.map((file) => (
+                              <div
+                                key={file.id}
+                                onClick={() => setSelectedFile(file)}
+                                style={{
+                                  padding: "8px 12px",
+                                  backgroundColor: "#f5f5f5",
+                                  borderRadius: "4px",
+                                  marginBottom: "8px",
+                                  fontSize: "14px",
+                                  cursor: "pointer",
+                                  transition: "all 0.2s ease",
+                                  border: "1px solid transparent",
+                                }}
+                                onMouseEnter={(e) => {
+                                  (
+                                    e.currentTarget as HTMLDivElement
+                                  ).style.backgroundColor = "#e8f5e9";
+                                  (
+                                    e.currentTarget as HTMLDivElement
+                                  ).style.borderColor = "#4CAF50";
+                                }}
+                                onMouseLeave={(e) => {
+                                  (
+                                    e.currentTarget as HTMLDivElement
+                                  ).style.backgroundColor = "#f5f5f5";
+                                  (
+                                    e.currentTarget as HTMLDivElement
+                                  ).style.borderColor = "transparent";
+                                }}
+                              >
+                                <div>
+                                  <strong style={{ color: "#4CAF50" }}>
+                                    📄 {file.original_name}
+                                  </strong>
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: "12px",
+                                    opacity: 0.7,
+                                    marginTop: "4px",
+                                  }}
+                                >
+                                  Size: {(file.file_size / 1024).toFixed(2)} KB
+                                  | Type: {file.mime_type}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: "12px",
+                                    opacity: 0.6,
+                                    marginTop: "2px",
+                                  }}
+                                >
+                                  Uploaded: {formatTimestamp(file.created_at)}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                   </div>
                   <div className="modal-actions">
                     <button
@@ -363,6 +406,14 @@ export const InvoiceManager = () => {
               ) : null}
             </div>
           </div>
+        )}
+
+        {/* File Viewer Modal */}
+        {selectedFile && (
+          <FileViewer
+            file={selectedFile}
+            onClose={() => setSelectedFile(null)}
+          />
         )}
       </div>
     </div>

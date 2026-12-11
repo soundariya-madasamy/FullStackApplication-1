@@ -1,7 +1,12 @@
 import { useState } from "react";
-import invoiceApi, { type InvoiceInput, type Invoice } from "../api/invoiceApi";
+import invoiceApi, {
+  type InvoiceInput,
+  type Invoice,
+  type FileDetails,
+} from "../api/invoiceApi";
 import { dateToTimestamp, timestampToDate } from "../utils/dateUtils";
-import "./InvoiceForm.css";
+import FileViewer from "./FileViewer";
+import "./InvoiceForm.scss";
 
 interface InvoiceFormProps {
   invoice?: Invoice;
@@ -9,7 +14,11 @@ interface InvoiceFormProps {
   onCancel?: () => void;
 }
 
-export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) => {
+export const InvoiceForm = ({
+  invoice,
+  onSuccess,
+  onCancel,
+}: InvoiceFormProps) => {
   const [formData, setFormData] = useState<InvoiceInput>(
     invoice
       ? {
@@ -28,6 +37,8 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<FileDetails | null>(null);
+  const [file, setFile] = useState<File | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -35,6 +46,10 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
       ...prev,
       [name]: name === "amount" ? parseFloat(value) : value,
     }));
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setFile(event.target.files?.[0] ?? null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,11 +68,18 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
 
       let response;
       if (invoice) {
-        // Update existing invoice
-        response = await invoiceApi.updateInvoice(invoice.id, dataToSend);
+        // Update existing invoice with optional file
+        response = await invoiceApi.updateInvoice(
+          invoice.id,
+          dataToSend,
+          file ?? undefined,
+        );
       } else {
-        // Create new invoice
-        response = await invoiceApi.createInvoice(dataToSend);
+        // Create new invoice with optional file
+        response = await invoiceApi.createInvoice(
+          dataToSend,
+          file ?? undefined,
+        );
       }
 
       if (response.success) {
@@ -74,9 +96,19 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
             invoice_date: "",
             due_date: "",
           });
-        }
-        if (onSuccess) {
-          setTimeout(onSuccess, 1000);
+          setFile(null);
+          // Reset file input
+          const fileInput = document.querySelector(
+            `input[type="file"]`,
+          ) as HTMLInputElement;
+          if (fileInput) {
+            fileInput.value = "";
+          }
+        } else {
+          // For updates, call onSuccess immediately
+          if (onSuccess) {
+            setTimeout(onSuccess, 1000);
+          }
         }
       } else {
         setError(response.message || "Operation failed");
@@ -88,6 +120,10 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRemoveFile = (file: FileDetails) => {
+    console.log(file);
   };
 
   return (
@@ -172,12 +208,98 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
         </div>
       </div>
 
+      {/* File Upload Section - Show for both create and edit */}
+      <div className="file-upload-section">
+        <h3>📎 Attach Invoice Document (Optional)</h3>
+        <p style={{ fontSize: "14px", opacity: 0.7, marginBottom: "16px" }}>
+          {invoice
+            ? "You can attach or replace the document for this invoice."
+            : "You can attach a document to your invoice. This step is optional."}
+        </p>
+
+        {/* Display existing files for edit mode */}
+        {invoice && invoice.files && invoice.files.length > 0 && (
+          <div style={{ marginBottom: "16px" }}>
+            <h4 style={{ marginBottom: "8px", fontSize: "14px" }}>
+              Existing Files:
+            </h4>
+            {invoice.files.map((file) => (
+              <div
+                key={file.id}
+                onClick={() => setSelectedFile(file)}
+                style={{
+                  padding: "8px 12px",
+                  backgroundColor: "#f0f8ff",
+                  borderRadius: "4px",
+                  marginBottom: "8px",
+                  fontSize: "13px",
+                  borderLeft: "3px solid #4CAF50",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.backgroundColor =
+                    "#e8f5e9";
+                  (e.currentTarget as HTMLDivElement).style.borderLeftColor =
+                    "#2196F3";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.backgroundColor =
+                    "#f0f8ff";
+                  (e.currentTarget as HTMLDivElement).style.borderLeftColor =
+                    "#4CAF50";
+                }}
+              >
+                <div
+                  className="attachment-remove-btn"
+                  onClick={() => handleRemoveFile(file)}
+                >
+                  <button className="close-btn">✕</button>
+                </div>
+                <div>
+                  <strong style={{ color: "#4CAF50" }}>
+                    📄 {file.original_name}
+                  </strong>
+                </div>
+                <div
+                  style={{ fontSize: "12px", opacity: 0.7, marginTop: "4px" }}
+                >
+                  Size: {(file.file_size / 1024).toFixed(2)} KB | Type:{" "}
+                  {file.mime_type}
+                </div>
+              </div>
+            ))}
+            <hr style={{ margin: "12px 0", opacity: 0.2 }} />
+          </div>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={handleFileChange}
+            style={{ cursor: "pointer" }}
+          />
+
+          {file && (
+            <p
+              style={{
+                fontSize: "14px",
+                color: "var(--text)",
+                margin: "0",
+                padding: "8px 12px",
+                backgroundColor: "var(--bg-primary)",
+                borderRadius: "4px",
+              }}
+            >
+              📄 Selected: {file.name}
+            </p>
+          )}
+        </div>
+      </div>
+
       <div className="form-actions">
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn-primary"
-        >
+        <button type="submit" disabled={loading} className="btn-primary">
           {loading
             ? "⏳ Submitting..."
             : invoice
@@ -185,15 +307,16 @@ export const InvoiceForm = ({ invoice, onSuccess, onCancel }: InvoiceFormProps) 
               : "➕ Create Invoice"}
         </button>
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="btn-secondary"
-          >
+          <button type="button" onClick={onCancel} className="btn-secondary">
             Cancel
           </button>
         )}
       </div>
+
+      {/* File Viewer Modal */}
+      {selectedFile && (
+        <FileViewer file={selectedFile} onClose={() => setSelectedFile(null)} />
+      )}
     </form>
   );
 };
