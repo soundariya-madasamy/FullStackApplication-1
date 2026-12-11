@@ -1,5 +1,17 @@
 import type { RowDataPacket } from "mysql2";
 
+export interface FileDetails extends RowDataPacket {
+  id: number;
+  invoice_id: number;
+  original_name: string;
+  stored_name: string;
+  mime_type: string;
+  file_size: number;
+  file_path: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
 export interface Invoice extends RowDataPacket {
   id: number;
   invoice_number: string;
@@ -8,8 +20,7 @@ export interface Invoice extends RowDataPacket {
   invoice_date: string | null;
   due_date: string | null;
   status: string;
-  created_at: Date;
-  updated_at: Date;
+  files?: FileDetails[];
 }
 
 export interface InvoiceInput {
